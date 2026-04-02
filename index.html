@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Beta Game - Fede Estilo</title>
+</head>
+<body style="background-color: #111; color: #0f0; font-family: 'Courier New', monospace; text-align: center;">
+
+    <h1>SISTEMA GEMINI - SEGURIDAD</h1>
+    
+    <canvas id="juegoCanvas" width="800" height="500" style="border:4px solid #0f0; box-shadow: 0 0 20px #0f0; background-color: black;"></canvas>
+    
+    <div style="margin-top: 20px;">
+        <p>Ingresa una letra para hackear el sistema:</p>
+        <input type="text" id="letraInput" maxlength="1" style="padding: 10px; width: 50px; text-align: center; font-size: 20px; background: black; color: #0f0; border: 2px solid #0f0;">
+        <button onclick="adivinar()" style="padding: 10px 20px; cursor: pointer; font-size: 18px; background: #0f0; color: black; border: none; font-weight: bold;">HACKEAR</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById("juegoCanvas");
+        const ctx = canvas.getContext("2d");
+
+        // --- 1. CONFIGURACIÓN DE IMÁGENES (Pon tus archivos en la misma carpeta) ---
+        const imgFondo = new Image();
+        imgFondo.src = 'fondo.png'; // Tu imagen de fondo (ej: un pasillo oscuro)
+
+        const imgSoldado = new Image();
+        imgSoldado.src = 'soldado.png'; // Tu imagen del soldado de IA
+
+        // --- 2. VARIABLES DE LÓGICA ---
+        let palabra = "GEMINI";
+        let letrasAdivinadas = Array(palabra.length).fill("_");
+        let intentosFallidos = 0;
+        const maxIntentos = 5;
+
+        // --- 3. CONFIGURACIÓN DEL MOVIMIENTO DEL SOLDADO ---
+        // El soldado empieza MUY lejos a la izquierda (fuera de vista)
+        let xSoldadoInicial = -200; 
+        // El límite donde pierdes (ej: pixel 300, cerca del centro)
+        const xLimiteMuerte = 300; 
+        // Cuánto avanza por cada fallo (calculado automáticamente)
+        const avancePorFallo = (xLimiteMuerte - xSoldadoInicial) / maxIntentos; 
+
+        // Variable actual del soldado
+        let xSoldadoActual = xSoldadoInicial;
+
+
+        // --- 4. FUNCIÓN PRINCIPAL DE DIBUJO ---
+        function dibujar() {
+            // Limpiar el canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // A. Dibujar el fondo (si cargó)
+            if (imgFondo.complete) {
+                ctx.drawImage(imgFondo, 0, 0, canvas.width, canvas.height);
+            }
+
+            // B. Dibujar al Soldado (se acerca según xSoldadoActual)
+            // ctx.drawImage(img, x, y, ancho, alto)
+            if (imgSoldado.complete) {
+                // He puesto al soldado un poco más grande (250x350) para que asuste más
+                ctx.drawImage(imgSoldado, xSoldadoActual, 100, 250, 350); 
+            }
+
+            // C. Dibujar la interfaz (Texto de hackeo)
+            ctx.font = "bold 50px 'Courier New'";
+            ctx.fillStyle = "#0f0"; // Verde matrix
+            ctx.textAlign = "center";
+            // Efecto de brillo
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = "#0f0";
+            ctx.fillText(letrasAdivinadas.join(" "), canvas.width / 2, 450);
+            
+            // D. Dibujar contador de fallos
+            ctx.font = "20px 'Courier New'";
+            ctx.shadowBlur = 0;
+            ctx.textAlign = "left";
+            ctx.fillText("ALERTAS DE SEGURIDAD: " + intentosFallidos + "/" + maxIntentos, 20, 30);
+        }
+
+
+        // --- 5. LÓGICA DE JUEGO (Al presionar HACKEAR) ---
+        function adivinar() {
+            let input = document.getElementById("letraInput");
+            let letra = input.value.toUpperCase();
+            input.value = ""; // Limpiar input
+            input.focus();
+            
+            if(!letra || letra === " ") return;
+
+            let acertado = false;
+            for(let i = 0; i < palabra.length; i++) {
+                if(palabra[i] === letra) {
+                    letrasAdivinadas[i] = letra;
+                    acertado = true;
+                }
+            }
+
+            if(!acertado) {
+                intentosFallidos++;
+                // EL SOLDADO SE ACERCA
+                xSoldadoActual += avancePorFallo; 
+            }
+
+            dibujar();
+
+            // Esperar un momento para que se dibuje el avance antes del alert
+            setTimeout(() => {
+                // CONDICIÓN DE DERROTA
+                if(intentosFallidos >= maxIntentos || xSoldadoActual >= xLimiteMuerte) {
+                    alert("PERDISTE, AHORA VENDRÁ EL IA SOLDADO A TU CASA.");
+                    reiniciarJuego();
+                } 
+                // CONDICIÓN DE VICTORIA
+                else if(!letrasAdivinadas.includes("_")) {
+                    alert("SISTEMA HACKEADO. GEMINI DESACTIVADO.");
+                    reiniciarJuego();
+                }
+            }, 100);
+        }
+
+        function reiniciarJuego() {
+            intentosFallidos = 0;
+            letrasAdivinadas = Array(palabra.length).fill("_");
+            xSoldadoActual = xSoldadoInicial;
+            dibujar();
+        }
+
+        // Asegurar que dibuje al cargar la página e imágenes
+        window.onload = dibujar;
+        imgFondo.onload = dibujar;
+        imgSoldado.onload = dibujar;
+
+    </script>
+</body>
+</html>
